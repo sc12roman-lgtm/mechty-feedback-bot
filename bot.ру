@@ -1,0 +1,94 @@
+Python 3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 15:53:00) [MSC v.1944 32 bit (Intel)] on win32
+Enter "help" below or click "Help" above for more information.
+>>> from aiogram import Bot, Dispatcher, executor, types
+... from aiogram.contrib.fsm_storage.memory import MemoryStorage
+... from aiogram.dispatcher import FSMContext
+... from aiogram.dispatcher.filters.state import State, StatesGroup
+... from datetime import datetime
+... 
+... BOT_TOKEN = "BOT_TOKEN"
+... 
+... ADMINS = [
+...     
+...     1066954190,  # шеф-повар
+...     931929515   # управляющий
+... ]
+... 
+... bot = Bot(token=BOT_TOKEN)
+... dp = Dispatcher(bot, storage=MemoryStorage())
+... 
+... class Feedback(StatesGroup):
+...     rating = State()
+...     kitchen = State()
+...     service = State()
+...     like = State()
+...     improve = State()
+... 
+... @dp.message_handler(commands="start")
+... async def start(message: types.Message):
+...     kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+...     kb.add("⭐️1","⭐️2","⭐️3","⭐️4","⭐️5")
+...     await message.answer(
+...         "Добро пожаловать в «Мечты» 🌿\n\nКакое впечатление осталось от визита?",
+...         reply_markup=kb
+...     )
+...     await Feedback.rating.set()
+... 
+... @dp.message_handler(state=Feedback.rating)
+... async def rating(message: types.Message, state: FSMContext):
+    await state.update_data(rating=message.text)
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    kb.add("Прекрасно","Хорошо","Ожидал большего")
+    await message.answer("Как вам кухня?", reply_markup=kb)
+    await Feedback.kitchen.set()
+
+@dp.message_handler(state=Feedback.kitchen)
+async def kitchen(message: types.Message, state: FSMContext):
+    await state.update_data(kitchen=message.text)
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    kb.add("Внимательный и тёплый","Нормальный","Есть над чем поработать")
+    await message.answer("Как вы оцениваете сервис?", reply_markup=kb)
+    await Feedback.service.set()
+
+@dp.message_handler(state=Feedback.service)
+async def service(message: types.Message, state: FSMContext):
+    await state.update_data(service=message.text)
+    await message.answer("Что особенно понравилось?", reply_markup=types.ReplyKeyboardRemove())
+    await Feedback.like.set()
+
+@dp.message_handler(state=Feedback.like)
+async def like(message: types.Message, state: FSMContext):
+    await state.update_data(like=message.text)
+    await message.answer("Что, на ваш взгляд, можно улучшить?")
+    await Feedback.improve.set()
+
+@dp.message_handler(state=Feedback.improve)
+async def improve(message: types.Message, state: FSMContext):
+    data = await state.get_data()
+
+    rating = int(data["rating"][1])
+    kitchen = data["kitchen"]
+    service = data["service"]
+
+    if rating <= 3 or kitchen == "Ожидал большего" or service == "Есть над чем поработать":
+        text = f"""⚠️ Обратная связь «Мечты»
+
+Оценка: {data['rating']}
+Кухня: {kitchen}
+Сервис: {service}
+
+Понравилось:
+{data['like']}
+
+Что улучшить:
+{message.text}
+"""
+        for admin in ADMINS:
+            await bot.send_message(admin, text)
+
+    await message.answer(
+        "Спасибо 🙏\nМы внимательно относимся к каждому отзыву.\nБудем рады видеть вас снова в «Мечтах»."
+    )
+    await state.finish()
+
+if name == "main":
