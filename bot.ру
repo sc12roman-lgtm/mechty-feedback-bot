@@ -1,12 +1,10 @@
-Python 3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 15:53:00) [MSC v.1944 32 bit (Intel)] on win32
-Enter "help" below or click "Help" above for more information.
 >>> from aiogram import Bot, Dispatcher, executor, types
 ... from aiogram.contrib.fsm_storage.memory import MemoryStorage
 ... from aiogram.dispatcher import FSMContext
 ... from aiogram.dispatcher.filters.state import State, StatesGroup
 ... from datetime import datetime
 ... 
-... BOT_TOKEN = "BOT_TOKEN"
+... BOT_TOKEN = 8425920773:AAGxPOj9eez6LPtqJBjtwcMdW5jaVrLV9XQ
 ... 
 ... ADMINS = [
 ...     
